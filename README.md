@@ -16,9 +16,11 @@ Older and newer versions are listed on the
 
 | Build | File | Best for |
 | --- | --- | --- |
-| 64-bit | `PADM-1.1.1-Windows-x64.exe` | Most Windows 10/11 PCs |
-| 32-bit | `PADM-1.1.1-Windows-x86.exe` | 32-bit Windows 10/11 installations |
-| ARM64 | `PADM-1.1.1-Windows-arm64.exe` | Windows 11 on ARM (Snapdragon, Surface) |
+| 64-bit | [`PADM-1.1.1-Windows-x64.exe`](https://github.com/Aliz773/PADM-Desktop/releases/download/v1.1.1/PADM-1.1.1-Windows-x64.exe) | Most Windows 10/11 PCs |
+| 32-bit | [`PADM-1.1.1-Windows-x86.exe`](https://github.com/Aliz773/PADM-Desktop/releases/download/v1.1.1/PADM-1.1.1-Windows-x86.exe) | 32-bit Windows 10/11 installations |
+| ARM64 | [`PADM-1.1.1-Windows-arm64.exe`](https://github.com/Aliz773/PADM-Desktop/releases/download/v1.1.1/PADM-1.1.1-Windows-arm64.exe) | Windows 11 on ARM (Snapdragon, Surface) |
+
+SHA-256 checksums: [`SHA256SUMS.txt`](https://github.com/Aliz773/PADM-Desktop/releases/download/v1.1.1/SHA256SUMS.txt)
 
 Requirements:
 
