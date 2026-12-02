@@ -9,8 +9,10 @@ self-contained executable, so no .NET installation is required.
 
 ## Download
 
-Get the latest build from the [Releases](https://github.com/Aliz773/PADM-Desktop/releases)
-page.
+Download the latest build from the
+[PADM desktop v1.1.1 release](https://github.com/Aliz773/PADM-Desktop/releases/tag/v1.1.1).
+Older and newer versions are listed on the
+[Releases](https://github.com/Aliz773/PADM-Desktop/releases) page.
 
 | Build | File | Best for |
 | --- | --- | --- |

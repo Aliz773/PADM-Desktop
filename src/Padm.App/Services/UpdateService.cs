@@ -18,21 +18,23 @@ public sealed record UpdateCheckResult(
 public sealed class UpdateService
 {
     private const string ReleasesApi = "https://api.github.com/repos/Aliz773/PADM-Desktop/releases?per_page=20";
+    private const string TagsApi = "https://api.github.com/repos/Aliz773/PADM-Desktop/tags?per_page=100";
+    private const string ReleaseTagApi = "https://api.github.com/repos/Aliz773/PADM-Desktop/releases/tags/";
     private static readonly HttpClient Http = CreateClient();
 
     public async Task<UpdateCheckResult?> CheckAsync(Version current, CancellationToken cancellationToken)
     {
-        using var response = await Http.GetAsync(ReleasesApi, cancellationToken).ConfigureAwait(false);
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        var releases = await FetchReleasesAsync(cancellationToken).ConfigureAwait(false);
+
+        // GitHub occasionally lags behind on the releases list for a new
+        // repository. The tags endpoint and the per-tag release endpoint are
+        // served from a different index, so they are a useful fallback.
+        if (releases.Count == 0)
         {
-            return null;
+            releases = await FetchReleasesFromTagsAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        response.EnsureSuccessStatusCode();
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        if (document.RootElement.ValueKind != JsonValueKind.Array)
+        if (releases.Count == 0)
         {
             return null;
         }
@@ -40,69 +42,14 @@ public sealed class UpdateService
         ReleaseInfo? latest = null;
         ReleaseInfo? latestWindows = null;
 
-        foreach (var release in document.RootElement.EnumerateArray())
+        foreach (var info in releases)
         {
-            if (release.TryGetProperty("draft", out var draft) && draft.GetBoolean())
-            {
-                continue;
-            }
-
-            var tag = release.TryGetProperty("tag_name", out var tagElement) ? tagElement.GetString() ?? "" : "";
-            var version = ParseVersion(tag);
-            if (version is null)
-            {
-                continue;
-            }
-
-            var url = release.TryGetProperty("html_url", out var urlElement) ? urlElement.GetString() : null;
-            var notes = release.TryGetProperty("body", out var bodyElement) ? bodyElement.GetString() : null;
-
-            string? assetName = null;
-            string? assetUrl = null;
-            if (release.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-            {
-                var bestScore = -1;
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    var name = asset.TryGetProperty("name", out var nameElement) ? nameElement.GetString() ?? "" : "";
-                    if (!IsWindowsAsset(name))
-                    {
-                        continue;
-                    }
-
-                    var score = ArchitectureScore(name);
-                    if (score <= bestScore)
-                    {
-                        continue;
-                    }
-
-                    bestScore = score;
-                    assetName = name;
-                    assetUrl = asset.TryGetProperty("browser_download_url", out var downloadElement)
-                        ? downloadElement.GetString()
-                        : null;
-
-                    if (score >= 3)
-                    {
-                        break;
-                    }
-                }
-
-                // Do not offer a build for a different CPU architecture.
-                if (bestScore <= 0)
-                {
-                    assetName = null;
-                    assetUrl = null;
-                }
-            }
-
-            var info = new ReleaseInfo(version, tag, url, assetName, assetUrl, notes);
             if (latest is null || info.Version > latest.Version)
             {
                 latest = info;
             }
 
-            if (assetUrl is not null && (latestWindows is null || info.Version > latestWindows.Version))
+            if (info.AssetUrl is not null && (latestWindows is null || info.Version > latestWindows.Version))
             {
                 latestWindows = info;
             }
@@ -125,6 +72,154 @@ public sealed class UpdateService
             effective.AssetName,
             effective.AssetUrl,
             effective.Notes);
+    }
+
+    private static async Task<List<ReleaseInfo>> FetchReleasesAsync(CancellationToken cancellationToken)
+    {
+        var releases = new List<ReleaseInfo>();
+        using var document = await GetJsonAsync(ReleasesApi, cancellationToken).ConfigureAwait(false);
+        if (document is null)
+        {
+            return releases;
+        }
+
+        switch (document.RootElement.ValueKind)
+        {
+            case JsonValueKind.Array:
+                foreach (var release in document.RootElement.EnumerateArray())
+                {
+                    var info = ParseRelease(release);
+                    if (info is not null)
+                    {
+                        releases.Add(info);
+                    }
+                }
+
+                break;
+
+            case JsonValueKind.Object:
+                var single = ParseRelease(document.RootElement);
+                if (single is not null)
+                {
+                    releases.Add(single);
+                }
+
+                break;
+        }
+
+        return releases;
+    }
+
+    private static async Task<List<ReleaseInfo>> FetchReleasesFromTagsAsync(CancellationToken cancellationToken)
+    {
+        var releases = new List<ReleaseInfo>();
+        using var document = await GetJsonAsync(TagsApi, cancellationToken).ConfigureAwait(false);
+        if (document is null || document.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            return releases;
+        }
+
+        var tags = new List<(Version Version, string Name)>();
+        foreach (var tagElement in document.RootElement.EnumerateArray())
+        {
+            var name = tagElement.TryGetProperty("name", out var nameElement)
+                ? nameElement.GetString() ?? ""
+                : "";
+            var version = ParseVersion(name);
+            if (version is not null)
+            {
+                tags.Add((version, name));
+            }
+        }
+
+        foreach (var (_, tag) in tags.OrderByDescending(tag => tag.Version).Take(5))
+        {
+            var url = ReleaseTagApi + Uri.EscapeDataString(tag);
+            using var releaseDocument = await GetJsonAsync(url, cancellationToken).ConfigureAwait(false);
+            if (releaseDocument is null || releaseDocument.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var info = ParseRelease(releaseDocument.RootElement);
+            if (info is not null)
+            {
+                releases.Add(info);
+            }
+        }
+
+        return releases;
+    }
+
+    private static async Task<JsonDocument?> GetJsonAsync(string url, CancellationToken cancellationToken)
+    {
+        using var response = await Http.GetAsync(url, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    private static ReleaseInfo? ParseRelease(JsonElement release)
+    {
+        if (release.TryGetProperty("draft", out var draft) && draft.GetBoolean())
+        {
+            return null;
+        }
+
+        var tag = release.TryGetProperty("tag_name", out var tagElement) ? tagElement.GetString() ?? "" : "";
+        var version = ParseVersion(tag);
+        if (version is null)
+        {
+            return null;
+        }
+
+        var url = release.TryGetProperty("html_url", out var urlElement) ? urlElement.GetString() : null;
+        var notes = release.TryGetProperty("body", out var bodyElement) ? bodyElement.GetString() : null;
+
+        string? assetName = null;
+        string? assetUrl = null;
+        if (release.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+        {
+            var bestScore = -1;
+            foreach (var asset in assets.EnumerateArray())
+            {
+                var name = asset.TryGetProperty("name", out var nameElement) ? nameElement.GetString() ?? "" : "";
+                if (!IsWindowsAsset(name))
+                {
+                    continue;
+                }
+
+                var score = ArchitectureScore(name);
+                if (score <= bestScore)
+                {
+                    continue;
+                }
+
+                bestScore = score;
+                assetName = name;
+                assetUrl = asset.TryGetProperty("browser_download_url", out var downloadElement)
+                    ? downloadElement.GetString()
+                    : null;
+
+                if (score >= 3)
+                {
+                    break;
+                }
+            }
+
+            // Do not offer a build for a different CPU architecture.
+            if (bestScore <= 0)
+            {
+                assetName = null;
+                assetUrl = null;
+            }
+        }
+
+        return new ReleaseInfo(version, tag, url, assetName, assetUrl, notes);
     }
 
     private static bool IsWindowsAsset(string name)
