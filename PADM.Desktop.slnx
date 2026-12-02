@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Padm.App/Padm.App.csproj" />
+    <Project Path="src/Padm.Core/Padm.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Padm.Smoke/Padm.Smoke.csproj" />
+  </Folder>
+</Solution>

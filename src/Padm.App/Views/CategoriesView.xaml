@@ -1,0 +1,101 @@
+<UserControl x:Class="Padm.App.Views.CategoriesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI"
+             FontSize="13">
+
+    <Grid Margin="30,26,30,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="{DynamicResource CategoriesTitle}" Style="{DynamicResource PageTitleStyle}" />
+            <TextBlock Text="{DynamicResource CategoriesSubtitle}" Style="{DynamicResource PageSubtitleStyle}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1"
+                      Margin="0,24,0,0"
+                      Style="{DynamicResource FocusableScrollViewerStyle}">
+            <ItemsControl ItemsSource="{Binding CategorySummaries}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{DynamicResource CardStyle}"
+                                Width="292"
+                                Height="152"
+                                Padding="18"
+                                Margin="0,0,14,14">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Width="42" Height="42" CornerRadius="9" Background="{DynamicResource ChipBackgroundBrush}">
+                                        <Image Source="{Binding Category, Converter={StaticResource CategoryToIcon}}"
+                                               Width="24"
+                                               Height="24"
+                                               Stretch="Uniform" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Category, Converter={StaticResource CategoryToText}}"
+                                                   FontSize="14.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Count, Converter={StaticResource ResourceFormat}, ConverterParameter=FilesCountFormat}"
+                                                   Margin="0,3,0,0"
+                                                   FontSize="11.5"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Grid.Row="1"
+                                           Margin="0,12,0,0"
+                                           VerticalAlignment="Center"
+                                           FontSize="19"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           Text="{Binding Bytes, Converter={StaticResource Bytes}}" />
+
+                                <Grid Grid.Row="2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Text="{DynamicResource CategoriesEmpty}"
+                                               VerticalAlignment="Center"
+                                               FontSize="10.5"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               Visibility="{Binding Count, Converter={StaticResource CountToVisibility}, ConverterParameter=Inverse}" />
+
+                                    <Button Grid.Column="1"
+                                            Content="{DynamicResource CommonOpen}"
+                                            Style="{DynamicResource LinkButtonStyle}"
+                                            Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Category}" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

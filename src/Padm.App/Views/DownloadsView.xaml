@@ -1,0 +1,298 @@
+<UserControl x:Class="Padm.App.Views.DownloadsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI"
+             FontSize="13">
+
+    <Grid Margin="30,26,30,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel>
+                <TextBlock Text="{DynamicResource DownloadsTitle}" Style="{DynamicResource PageTitleStyle}" />
+                <TextBlock Text="{Binding DownloadsSubtitle}" Style="{DynamicResource PageSubtitleStyle}" />
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Style="{DynamicResource PrimaryButtonStyle}"
+                    Command="{Binding NewDownloadCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE710;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="12"
+                               Margin="0,0,8,0"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource NewDownload}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <Border Grid.Row="1"
+                Width="380"
+                Height="38"
+                HorizontalAlignment="Left"
+                Margin="0,20,0,0"
+                Background="{DynamicResource SearchBackgroundBrush}"
+                BorderBrush="{DynamicResource StrokeBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="&#xE721;"
+                           FontFamily="Segoe MDL2 Assets"
+                           FontSize="13"
+                           Margin="12,0,0,0"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                <Grid Grid.Column="1">
+                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{DynamicResource AddressTextBoxStyle}"
+                             Margin="9,0,12,0" />
+                    <TextBlock Text="{DynamicResource SearchDownloads}"
+                               Margin="10,0,0,0"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               Foreground="{DynamicResource TextTertiaryBrush}"
+                               Visibility="{Binding SearchText, Converter={StaticResource StringEmptyToVisibility}}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="2" Margin="0,14,0,0">
+            <ListBox ItemsSource="{Binding Filters}"
+                     SelectedItem="{Binding Filter}"
+                     Style="{DynamicResource ChipListStyle}"
+                     ItemContainerStyle="{DynamicResource ChipItemStyle}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={StaticResource FilterToText}}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Border Style="{DynamicResource InsetCardStyle}"
+                    Padding="12,8"
+                    Margin="0,12,0,0"
+                    Visibility="{Binding HasCategoryFilter, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="{Binding CategoryFilterText}"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <Button Grid.Column="1"
+                            Content="{DynamicResource ClearFilter}"
+                            Style="{DynamicResource LinkButtonStyle}"
+                            Command="{Binding ClearCategoryFilterCommand}" />
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <Grid Grid.Row="3" Margin="0,16,0,0">
+            <ListBox ItemsSource="{Binding DownloadsView}"
+                     Style="{DynamicResource CardListStyle}"
+                     ItemContainerStyle="{DynamicResource DownloadItemContainerStyle}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="16,14" CornerRadius="10" BorderThickness="1" SnapsToDevicePixels="True">
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource CardHoverBrush}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Width="44"
+                                        Height="44"
+                                        CornerRadius="9"
+                                        VerticalAlignment="Top"
+                                        Background="{DynamicResource ChipBackgroundBrush}">
+                                    <Image Source="{Binding Category, Converter={StaticResource CategoryToIcon}}"
+                                           Width="24"
+                                           Height="24"
+                                           Stretch="Uniform"
+                                           RenderOptions.BitmapScalingMode="HighQuality" />
+                                </Border>
+
+                                <StackPanel Grid.Column="1" Margin="13,0,16,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Text="{Binding DisplayName}"
+                                                   Style="{DynamicResource CardTitleStyle}"
+                                                   VerticalAlignment="Center" />
+
+                                        <Border Grid.Column="1"
+                                                Margin="10,0,0,0"
+                                                CornerRadius="9"
+                                                Padding="8,2"
+                                                BorderThickness="1"
+                                                BorderBrush="{Binding Status, Converter={StaticResource StatusToBrush}}">
+                                            <TextBlock Text="{Binding Status, Converter={StaticResource StatusToText}}"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}" />
+                                        </Border>
+                                    </Grid>
+
+                                    <TextBlock Text="{Binding Host}"
+                                               Style="{DynamicResource CardDescriptionStyle}"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxHeight="18" />
+
+                                    <ProgressBar Style="{DynamicResource SlimProgressBarStyle}"
+                                                 Margin="0,10,0,0"
+                                                 Maximum="1"
+                                                 Value="{Binding Progress, Mode=OneWay}"
+                                                 IsIndeterminate="{Binding IsIndeterminate}" />
+
+                                    <Grid Margin="0,7,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock FontSize="11.5"
+                                                       FlowDirection="LeftToRight"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}">
+                                                <Run Text="{Binding DownloadedBytes, Converter={StaticResource Bytes}, Mode=OneWay}" />
+                                                <Run Text=" / " />
+                                                <Run Text="{Binding TotalBytes, Converter={StaticResource Bytes}, Mode=OneWay}" />
+                                            </TextBlock>
+
+                                            <TextBlock Margin="12,0,0,0"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Text="{Binding SpeedBps, Converter={StaticResource Speed}}"
+                                                       Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
+
+                                            <TextBlock Margin="12,0,0,0"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}">
+                                                <Run Text="{DynamicResource EtaLabel}" />
+                                                <Run Text=" " />
+                                                <Run Text="{Binding EtaSeconds, Converter={StaticResource Eta}, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Column="1"
+                                                   FontSize="11.5"
+                                                   FontWeight="SemiBold"
+                                                   FlowDirection="LeftToRight"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Text="{Binding Progress, Converter={StaticResource Percent}}" />
+                                    </Grid>
+
+                                    <TextBlock Text="{Binding Error}"
+                                               Margin="0,6,0,0"
+                                               FontSize="11.5"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource DangerBrush}"
+                                               Visibility="{Binding Error, Converter={StaticResource StringEmptyToVisibility}, ConverterParameter=Inverse}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                                    <Button Content="&#xE769;"
+                                            Style="{DynamicResource IconButtonStyle}"
+                                            ToolTip="{DynamicResource Pause}"
+                                            Command="{Binding DataContext.PauseCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            Visibility="{Binding CanPause, Converter={StaticResource BoolToVisibility}}" />
+
+                                    <Button Content="&#xE768;"
+                                            Style="{DynamicResource IconButtonStyle}"
+                                            ToolTip="{DynamicResource Resume}"
+                                            Command="{Binding DataContext.ResumeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            Visibility="{Binding CanResume, Converter={StaticResource BoolToVisibility}}" />
+
+                                    <Button Content="&#xE8E5;"
+                                            Style="{DynamicResource IconButtonStyle}"
+                                            ToolTip="{DynamicResource OpenFile}"
+                                            Command="{Binding DataContext.OpenItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVisibility}}" />
+
+                                    <Button Content="&#xE838;"
+                                            Style="{DynamicResource IconButtonStyle}"
+                                            ToolTip="{DynamicResource OpenFolder}"
+                                            Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}" />
+
+                                    <Button Content="&#xE74D;"
+                                            Style="{DynamicResource IconButtonStyle}"
+                                            ToolTip="{DynamicResource RemoveFromList}"
+                                            Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Margin="0,0,0,30"
+                        Visibility="{Binding IsDownloadsEmpty, Converter={StaticResource BoolToVisibility}}">
+                <Image Source="Assets/FileIcons/empty-downloads.png"
+                       Width="132"
+                       Height="132"
+                       Stretch="Uniform"
+                       Opacity="0.9"
+                       RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Text="{Binding EmptyDownloadsTitle}"
+                           Margin="0,16,0,0"
+                           HorizontalAlignment="Center"
+                           FontSize="17"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding EmptyDownloadsSubtitle}"
+                           Margin="0,6,0,0"
+                           MaxWidth="340"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <Button Content="{DynamicResource EmptyDownloadsAction}"
+                        Margin="0,16,0,0"
+                        HorizontalAlignment="Center"
+                        Style="{DynamicResource PrimaryButtonStyle}"
+                        Command="{Binding NewDownloadCommand}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

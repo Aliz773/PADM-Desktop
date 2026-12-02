@@ -1,0 +1,604 @@
+<UserControl x:Class="Padm.App.Views.BrowserView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             FontFamily="Segoe UI"
+             FontSize="13"
+             Loaded="OnLoaded"
+             Unloaded="OnUnloaded"
+             IsVisibleChanged="OnIsVisibleChanged">
+
+    <UserControl.Resources>
+        <Style x:Key="BrowserMenuButton" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
+            <EventSetter Event="Click" Handler="MenuAction_Click" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="MinHeight" Value="32" />
+        </Style>
+
+        <Style x:Key="LibraryTabToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Padding" Value="13,6" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonFocusVisual}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource NavHoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="2" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Tab strip -->
+        <Grid Grid.Row="0" Margin="10,8,10,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <ListBox x:Name="TabsList"
+                     ItemsSource="{Binding Tabs}"
+                     SelectedItem="{Binding SelectedTab}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                     ItemContainerStyle="{DynamicResource BrowserTabItemStyle}">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="&#xE774;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding DisplayTitle}"
+                                       MaxWidth="170"
+                                       Margin="7,0,8,0"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+
+                            <Button Grid.Column="2"
+                                    Content="&#xE711;"
+                                    Style="{DynamicResource TabCloseButtonStyle}"
+                                    ToolTip="{DynamicResource CloseTab}"
+                                    Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                    CommandParameter="{Binding}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Button Grid.Column="1"
+                    Margin="6,0,0,0"
+                    Content="&#xE710;"
+                    Style="{DynamicResource IconButtonStyle}"
+                    ToolTip="{DynamicResource NewTab}"
+                    Command="{Binding NewTabCommand}" />
+        </Grid>
+
+        <!-- Toolbar -->
+        <Border Grid.Row="1"
+                Margin="10,8,10,8"
+                Padding="8,6"
+                Background="{DynamicResource ToolbarBackgroundBrush}"
+                BorderBrush="{DynamicResource StrokeBrush}"
+                BorderThickness="1"
+                CornerRadius="10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button Content="&#xE72B;"
+                        Style="{DynamicResource ToolbarIconButtonStyle}"
+                        ToolTip="{DynamicResource Back}"
+                        Command="{Binding BackCommand}"
+                        IsEnabled="{Binding SelectedTab.CanGoBack}" />
+
+                <Button Grid.Column="1"
+                        Content="&#xE72A;"
+                        Style="{DynamicResource ToolbarIconButtonStyle}"
+                        ToolTip="{DynamicResource Forward}"
+                        Command="{Binding ForwardCommand}"
+                        IsEnabled="{Binding SelectedTab.CanGoForward}" />
+
+                <Button Grid.Column="2"
+                        Content="&#xE72C;"
+                        Style="{DynamicResource ToolbarIconButtonStyle}"
+                        ToolTip="{DynamicResource Reload}"
+                        Command="{Binding ReloadCommand}" />
+
+                <Button Grid.Column="3"
+                        Content="&#xE80F;"
+                        Style="{DynamicResource ToolbarIconButtonStyle}"
+                        ToolTip="{DynamicResource Home}"
+                        Command="{Binding HomeCommand}" />
+
+                <Border Grid.Column="4"
+                        Height="34"
+                        Margin="8,0"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource SearchBackgroundBrush}"
+                        BorderBrush="{DynamicResource StrokeBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Text="{Binding SelectedTab.SecurityGlyph}"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="11"
+                                   Margin="10,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                        <Grid Grid.Column="1">
+                            <TextBox x:Name="AddressBox"
+                                     Text="{Binding SelectedTab.AddressText, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{DynamicResource AddressTextBoxStyle}"
+                                     FlowDirection="LeftToRight"
+                                     TextAlignment="Left"
+                                     Margin="8,0,10,0">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding NavigateCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <TextBlock Text="{DynamicResource AddressPlaceholder}"
+                                       Margin="9,0,0,0"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False"
+                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                       Visibility="{Binding SelectedTab.AddressText, Converter={StaticResource StringEmptyToVisibility}}" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Button Grid.Column="5"
+                        ToolTip="{DynamicResource BookmarkPage}"
+                        Command="{Binding ToggleBookmarkCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ToolbarIconButtonStyle}">
+                            <Setter Property="Content" Value="&#xE734;" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCurrentBookmarked}" Value="True">
+                                    <Setter Property="Content" Value="&#xE735;" />
+                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button x:Name="ShieldsButton"
+                        Grid.Column="6"
+                        ToolTip="{DynamicResource Shields}"
+                        Click="Shields_Click">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ToolbarIconButtonStyle}">
+                            <Setter Property="Foreground" Value="{DynamicResource ShieldOffBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedTab.ShieldsEnabled}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource ShieldOnBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE83D;"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="14"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SelectedTab.BlockedCount}"
+                                   Margin="3,0,0,0"
+                                   FontFamily="Segoe UI"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Visibility="{Binding SelectedTab.BlockedCount, Converter={StaticResource CountToVisibility}}" />
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="MenuButton"
+                        Grid.Column="7"
+                        Content="&#xE712;"
+                        Style="{DynamicResource ToolbarIconButtonStyle}"
+                        ToolTip="{DynamicResource BrowserMenu}"
+                        Click="Menu_Click" />
+            </Grid>
+        </Border>
+
+        <ProgressBar Grid.Row="2"
+                     Style="{DynamicResource SlimProgressBarStyle}"
+                     Height="2"
+                     IsIndeterminate="True"
+                     Visibility="{Binding SelectedTab.IsLoading, Converter={StaticResource BoolToVisibility}}" />
+
+        <!-- Web content and library -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <Grid x:Name="WebViewHost"
+                      Visibility="{Binding SelectedTab.HasError, Converter={StaticResource InverseBoolToVisibility}}" />
+
+                <Border Background="{DynamicResource ContentBackgroundBrush}"
+                        Visibility="{Binding SelectedTab.HasError, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
+                        <TextBlock Text="&#xE774;"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="40"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                        <TextBlock Text="{DynamicResource WebViewError}"
+                                   Margin="0,14,0,0"
+                                   HorizontalAlignment="Center"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding SelectedTab.ErrorMessage}"
+                                   Margin="0,6,0,0"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <Button Content="{DynamicResource CommonRetry}"
+                                Margin="0,16,0,0"
+                                HorizontalAlignment="Center"
+                                Style="{DynamicResource PrimaryButtonStyle}"
+                                Command="{Binding ReloadCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{DynamicResource ContentBackgroundBrush}"
+                        Visibility="{Binding IsWebViewUnavailable, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+                        <TextBlock Text="&#xE774;"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="40"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                        <TextBlock Text="{DynamicResource WebViewMissingTitle}"
+                                   Margin="0,14,0,0"
+                                   HorizontalAlignment="Center"
+                                   FontSize="17"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{DynamicResource WebViewMissingBody}"
+                                   Margin="0,6,0,0"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <Button Content="{DynamicResource InstallWebView2}"
+                                Margin="0,16,0,0"
+                                HorizontalAlignment="Center"
+                                Style="{DynamicResource PrimaryButtonStyle}"
+                                Click="InstallWebView_Click" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Grid.Column="1"
+                    Width="340"
+                    Margin="0,0,10,10"
+                    Background="{DynamicResource FlyoutBackgroundBrush}"
+                    BorderBrush="{DynamicResource StrokeStrongBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Visibility="{Binding IsLibraryOpen, Converter={StaticResource BoolToVisibility}}">
+                <Grid Margin="14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource LibraryTitle}"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{DynamicResource LibrarySubtitle}"
+                                       Margin="0,2,0,0"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Content="&#xE711;"
+                                Style="{DynamicResource IconButtonStyle}"
+                                ToolTip="{DynamicResource CommonClose}"
+                                Command="{Binding CloseLibraryCommand}" />
+                    </Grid>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
+                        <ToggleButton Content="{DynamicResource Bookmarks}"
+                                      Style="{StaticResource LibraryTabToggleStyle}"
+                                      IsChecked="{Binding IsBookmarksTab, Mode=OneWay}"
+                                      Command="{Binding ShowBookmarksCommand}" />
+                        <ToggleButton Content="{DynamicResource History}"
+                                      Margin="4,0,0,0"
+                                      Style="{StaticResource LibraryTabToggleStyle}"
+                                      IsChecked="{Binding IsHistoryTab, Mode=OneWay}"
+                                      Command="{Binding ShowHistoryCommand}" />
+                    </StackPanel>
+
+                    <Border Grid.Row="2" Style="{DynamicResource DividerStyle}" Margin="0,10,0,0" />
+
+                    <Grid Grid.Row="3" Margin="0,8,0,0">
+                        <Grid Visibility="{Binding IsBookmarksTab, Converter={StaticResource BoolToVisibility}}">
+                            <ListBox ItemsSource="{Binding Bookmarks}"
+                                     Style="{DynamicResource CardListStyle}"
+                                     ItemContainerStyle="{DynamicResource LibraryItemStyle}"
+                                     MouseDoubleClick="LibraryList_MouseDoubleClick">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="12.5"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding Url}"
+                                                           FontSize="10.5"
+                                                           FlowDirection="LeftToRight"
+                                                           TextAlignment="Left"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Content="&#xE74D;"
+                                                    Style="{DynamicResource TabCloseButtonStyle}"
+                                                    ToolTip="{DynamicResource DeleteEntry}"
+                                                    Command="{Binding DataContext.RemoveBookmarkCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Text="{DynamicResource NoBookmarks}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                       Visibility="{Binding HasBookmarks, Converter={StaticResource InverseBoolToVisibility}}" />
+                        </Grid>
+
+                        <Grid Visibility="{Binding IsHistoryTab, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <ListBox ItemsSource="{Binding History}"
+                                     Style="{DynamicResource CardListStyle}"
+                                     ItemContainerStyle="{DynamicResource LibraryItemStyle}"
+                                     MouseDoubleClick="LibraryList_MouseDoubleClick">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="12.5"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding Url}"
+                                                           FontSize="10.5"
+                                                           FlowDirection="LeftToRight"
+                                                           TextAlignment="Left"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Content="&#xE74D;"
+                                                    Style="{DynamicResource TabCloseButtonStyle}"
+                                                    ToolTip="{DynamicResource DeleteEntry}"
+                                                    Command="{Binding DataContext.RemoveHistoryCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Text="{DynamicResource NoHistory}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                       Visibility="{Binding HasHistory, Converter={StaticResource InverseBoolToVisibility}}" />
+
+                            <Button Grid.Row="1"
+                                    Content="{DynamicResource ClearHistory}"
+                                    Margin="0,8,0,0"
+                                    HorizontalAlignment="Left"
+                                    Style="{DynamicResource LinkButtonStyle}"
+                                    Command="{Binding ClearHistoryCommand}" />
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Status bar -->
+        <Border Grid.Row="4"
+                Background="{DynamicResource ToolbarBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="14,4"
+                Visibility="{Binding IsStatusVisible, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding StatusMessage}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Border>
+
+        <!-- Shields flyout -->
+        <Popup x:Name="ShieldsPopup"
+               PlacementTarget="{Binding ElementName=ShieldsButton}"
+               Placement="Bottom"
+               HorizontalOffset="-240"
+               VerticalOffset="4"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade"
+               DataContext="{Binding DataContext, ElementName=Root}">
+            <Border Style="{DynamicResource PopupCardStyle}" Width="300">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE83D;"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="20"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource ShieldOnBrush}" />
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                            <TextBlock Text="{DynamicResource Shields}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding SelectedTab.Host}"
+                                       FontSize="11"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Style="{DynamicResource DividerStyle}" Margin="0,12,0,0" />
+
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource BlockAdsOnSite}"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <ToggleButton Grid.Column="1"
+                                      Style="{DynamicResource ToggleSwitchStyle}"
+                                      IsChecked="{Binding SelectedTab.ShieldsEnabled, Mode=TwoWay}" />
+                    </Grid>
+
+                    <TextBlock Margin="0,10,0,0"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{Binding SelectedTab.BlockedCount, Converter={StaticResource ResourceFormat}, ConverterParameter=BlockedRequestsFormat}" />
+
+                    <TextBlock Text="{DynamicResource GlobalAdBlockOff}"
+                               Margin="0,8,0,0"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource WarningBrush}"
+                               Visibility="{Binding IsGlobalAdBlockEnabled, Converter={StaticResource InverseBoolToVisibility}}" />
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- Browser menu -->
+        <Popup x:Name="MenuPopup"
+               PlacementTarget="{Binding ElementName=MenuButton}"
+               Placement="Bottom"
+               HorizontalOffset="-190"
+               VerticalOffset="4"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade"
+               DataContext="{Binding DataContext, ElementName=Root}">
+            <Border Style="{DynamicResource PopupCardStyle}" Width="230" Padding="8">
+                <StackPanel>
+                    <Button Content="{DynamicResource BookmarkPage}"
+                            Style="{StaticResource BrowserMenuButton}"
+                            Command="{Binding ToggleBookmarkCommand}" />
+                    <Button Content="{DynamicResource Bookmarks}"
+                            Style="{StaticResource BrowserMenuButton}"
+                            Command="{Binding ShowBookmarksCommand}" />
+                    <Button Content="{DynamicResource History}"
+                            Style="{StaticResource BrowserMenuButton}"
+                            Command="{Binding ShowHistoryCommand}" />
+                    <Border Style="{DynamicResource DividerStyle}" Margin="4,5" />
+                    <Button Content="{DynamicResource CopyAddress}"
+                            Style="{StaticResource BrowserMenuButton}"
+                            Command="{Binding CopyAddressCommand}" />
+                    <Button Content="{DynamicResource OpenInBrowser}"
+                            Style="{StaticResource BrowserMenuButton}"
+                            Command="{Binding OpenExternalCommand}" />
+                    <Button Content="{DynamicResource BrowserOpenDownloads}"
+                            Style="{StaticResource BrowserMenuButton}"
+                            Command="{Binding OpenDownloadsCommand}" />
+                    <Border Style="{DynamicResource DividerStyle}" Margin="4,5" />
+                    <Button Content="{DynamicResource ClearBrowsingData}"
+                            Style="{StaticResource BrowserMenuButton}"
+                            Command="{Binding ClearBrowsingDataCommand}" />
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>
